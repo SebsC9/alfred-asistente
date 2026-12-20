@@ -105,11 +105,12 @@ class Web:
 
     async def _run(self, kind: str, payload: str) -> str:
         if kind == "OPEN":
-            url = payload if "://" in payload else "https://" + payload
+            url, _, how = (part.strip() for part in payload.partition(" | "))
+            url = url if "://" in url else "https://" + url
             if not re.match(r"https?://[^/\s\"]+\.?[^\s\"]*$", url):
                 raise WebError("Solo puedo abrir páginas web.")
             if self.connected:
-                await self._send("OPEN", url)
+                await self._send("OPEN", {"url": url, "fresh": "nueva" in how.lower()})
             else:
                 await self._open_outside(url)
             return ""
@@ -122,7 +123,8 @@ class Web:
             here = not self.connected
             if here and not await self._open_outside(url):
                 return "Se lo busqué en YouTube. Para ponerlo yo, me falta la extensión de Alfred en su Chrome."
-            result = await self._send("WATCH", {"url": url, "random": "azar" in how.lower(), "here": here})
+            result = await self._send("WATCH", {"url": url, "random": "azar" in how.lower(),
+                                                "fresh": "nueva" in how.lower(), "here": here})
         elif kind == "PICK":
             result = await self._send("PICK", payload)
         else:

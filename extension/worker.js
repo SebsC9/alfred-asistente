@@ -11,7 +11,6 @@ const NOT_FOR_ME = /cerrar sesion|salir|log ?out|sign ?out|eliminar|borrar|delet
 class Say extends Error {}   // algo que se le puede decir al usuario tal cual
 
 let socket = null;
-let mine = null;             // la pestaña donde Alfred puso el último video
 let ducked = [];             // pestañas a las que les bajó el volumen
 
 // ---------- Conexión ----------
@@ -53,14 +52,46 @@ async function activeTab() {
     return tab;
 }
 
-const myTab = () => mine === null ? null : chrome.tabs.get(mine).catch(() => null);
+// Alfred reutiliza dos pestañas: una para videos y otra para páginas, así
+// abrir una página no corta la música. Se anotan en Chrome y no en una
+// variable, porque la extensión se duerme y la perdería.
+async function tabOf(slot) {
+    const id = (await chrome.storage.session.get(slot))[slot];
+    return id === undefined ? null : chrome.tabs.get(id).catch(() => null);
+}
+
+async function remember(slot, tab) {
+    const other = slot === 'video' ? 'page' : 'video';
+    if ((await tabOf(other))?.id === tab.id) await chrome.storage.session.remove(other);
+    await chrome.storage.session.set({ [slot]: tab.id });
+}
+
+// ¿El usuario dejó algo a medio escribir ahí? Entonces no se la pisa.
+const hasDraft = tab => inPage(tab, () => [...document.querySelectorAll('textarea, [contenteditable="true"]')]
+    .some(e => e.checkVisibility() && (e.value ?? e.innerText).trim() && e.value !== e.defaultValue)).catch(() => false);
+
+async function tabFor(slot, fresh) {
+    let tab = null;
+    if (!fresh) {
+        tab = await tabOf(slot);
+        if (!tab && slot === 'video') {    // si ya hay un YouTube abierto, se usa ese
+            const open = (await chrome.tabs.query({})).filter(isYouTube);
+            tab = open.find(t => t.active) || open[0] || null;
+        }
+        if (tab && !isYouTube(tab) && await hasDraft(tab)) tab = null;
+    }
+    tab = tab || await newTab();
+    await remember(slot, tab);
+    return tab;
+}
 
 // El video del que se habla: el que suena; si no, el que se ve; si no, el último que puso Alfred.
 async function videoTab() {
     const sounding = await chrome.tabs.query({ audible: true });
     const active = await activeTab();
-    return sounding.find(t => t.id === mine) || sounding.find(t => t.id === active.id) || sounding[0]
-        || (isYouTube(active) ? active : await myTab() || active);
+    const last = await tabOf('video');
+    return sounding.find(t => t.id === last?.id) || sounding.find(t => t.id === active.id) || sounding[0]
+        || (isYouTube(active) ? active : last || active);
 }
 
 async function inPage(tab, func, ...args) {
@@ -168,17 +199,30 @@ async function handleVideo(order, n) {
 // ---------- Órdenes ----------
 
 async function play(tab, video) {
-    const last = await myTab();
+    const last = await tabOf('video');
     if (last && last.id !== tab.id) await inPage(last, handleVideo, 'pausar', null).catch(() => {});   // que no suenen dos
     await go(tab, video.href);
-    mine = tab.id;
+    await remember('video', tab);
     const problem = await inPage(tab, handleVideo, 'arrancar', null);
     return { title: video.text, stuck: problem === 'no arranca' };
 }
 
-async function watch({ url, random, here }) {
-    const last = await myTab();
-    const tab = here ? await activeTab() : isYouTube(last) ? last : await newTab();
+async function open({ url, fresh }) {
+    const wanted = new URL(url);
+    const youtube = isYouTube({ url: wanted.href });
+    if (!fresh && !youtube) {
+        // Si el sitio ya está abierto, alcanza con pasar a esa pestaña.
+        const host = u => u.host.replace(/^www\./, '');
+        const home = wanted.pathname === '/' && !wanted.search;
+        const already = (await chrome.tabs.query({ url: ['http://*/*', 'https://*/*'] }))
+            .find(t => t.url === wanted.href || home && host(new URL(t.url)) === host(wanted));
+        if (already) return focus(already);
+    }
+    await go(await tabFor(youtube ? 'video' : 'page', fresh), url);
+}
+
+async function watch({ url, random, here, fresh }) {
+    const tab = here ? await activeTab() : await tabFor('video', fresh);
     if (!here) await go(tab, url);
     let videos = [];
     for (let i = 0; i < 40 && !videos.length; i++) {
@@ -283,7 +327,7 @@ async function control(order) {
 }
 
 const COMMANDS = {
-    OPEN: async url => { await go(await newTab(), url); },
+    OPEN: open,
     WATCH: watch,
     PICK: pick,
     TAB: async order => { await control(order); },

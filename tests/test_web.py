@@ -59,7 +59,9 @@ async def main():
     assert kind == "WATCH" and payload["random"] and not payload["here"] and "gatos%20%26%20perros" in payload["url"]
     assert await web.run("PICK", "pan") == "Entré en Pan casero."
     assert await web.run("TAB", "pausar") == "No hay ningún video puesto."
-    assert await web.run("OPEN", "es.wikipedia.org") == "" and fake.sent[-1] == ("OPEN", "https://es.wikipedia.org")
+    assert await web.run("OPEN", "es.wikipedia.org") == "" and fake.sent[-1] == ("OPEN", {"url": "https://es.wikipedia.org", "fresh": False})
+    await web.run("OPEN", "es.wikipedia.org | nueva")
+    assert fake.sent[-1] == ("OPEN", {"url": "https://es.wikipedia.org", "fresh": True})
     assert await web.playing() is True
     count = len(fake.sent)
     for bad in ("file:///C:/Windows/win.ini", "javascript://x", "chrome://settings"):
