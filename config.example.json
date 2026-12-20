@@ -1,0 +1,12 @@
+{
+  "user_name": "TU_NOMBRE",
+  "user_address": "",
+  "city": "",
+  "claude_model": "haiku",
+  "tts_url": "http://127.0.0.1:3900/elevenlabs",
+  "voice_id": "default",
+  "voice_speed": 1.3,
+  "obsidian_inbox_path": "",
+  "projects_dirs": [],
+  "projects_model": "sonnet"
+}

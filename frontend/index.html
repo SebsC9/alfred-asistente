@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Alfred</title>
+    <link rel="icon" href="/static/alfred.ico">
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+    <section id="talk">
+        <time id="clock"></time>
+        <p id="date"></p>
+        <div id="transcript" role="log" aria-label="Conversación"></div>
+    </section>
+
+    <main>
+        <button id="orb" class="idle" aria-label="Encender, pausar o interrumpir a Alfred">
+            <canvas id="dial" aria-hidden="true"></canvas>
+        </button>
+        <p id="status" role="status">Conectando...</p>
+        <p id="heard"></p>
+        <label id="mode"><input type="checkbox" id="only-name"> Responder solo si digo "Alfred"</label>
+    </main>
+
+    <section id="machine" aria-label="Estado de la PC">
+        <div>
+            <h2>Placa de video</h2>
+            <p class="big" id="gpu-temp">–</p>
+            <p id="gpu-detail"></p>
+        </div>
+        <div>
+            <h2>Lo que más memoria usa</h2>
+            <dl id="programs"></dl>
+        </div>
+        <div>
+            <h2>Espacio libre</h2>
+            <dl id="disks"></dl>
+        </div>
+        <div>
+            <h2>Red</h2>
+            <dl id="network"></dl>
+        </div>
+        <div>
+            <h2>Alfred</h2>
+            <dl id="self"></dl>
+        </div>
+    </section>
+
+    <div id="proposal" hidden></div>
+    <script src="/static/wake.js"></script>
+    <script src="/static/panel.js"></script>
+    <script src="/static/main.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+.DS_Store
+*.log
+__pycache__/
+*.pyc
+config.json
+.venv/
+memoria.md
+memoria.md.tmp
+respaldos/
+.chrome-alfred/
+alfred.log
+.claude/
