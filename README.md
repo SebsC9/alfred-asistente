@@ -12,6 +12,9 @@ Le hablás, te contesta con voz propia y en español. Usa tu suscripción de Cla
 | *"Alfred, ¿cómo salió Argentina?"* | Lo busca en internet y te lo resume |
 | *"Alfred, ¿qué noticias hay?"* | Resume las noticias del día |
 | *"Alfred, abrí YouTube"* | Abre la página en tu navegador |
+| *"Alfred, ¿qué tengo abierto?"* | Te dice qué programas están abiertos |
+| *"Alfred, cerrá Discord y Spotify"* | Los cierra como si apretaras la X |
+| *"Alfred, abrí Steam"*, *"minimizá Chrome"* | Abre lo que esté en el menú Inicio, o minimiza lo abierto |
 | *"Alfred, recordá que los martes tengo gimnasio"* | Lo guarda y lo usa en otras charlas |
 | *"Alfred, olvidá lo del gimnasio"* | Lo borra |
 | *"Alfred, ¿cómo está la PC?"* | Te cuenta cómo andan el procesador, la memoria, la placa y los discos |
@@ -81,7 +84,7 @@ Todo está en `config.json`:
 **Qué sale de tu PC**
 
 - El audio del micrófono va a Google, porque el reconocimiento de voz es el de Chrome.
-- Lo que le decís a Alfred va a Claude, junto con la hora, el estado de la PC, lo que recuerda y los nombres de tus proyectos. Lo que escucha sin su nombre no se manda, salvo que actives "responder siempre".
+- Lo que le decís a Alfred va a Claude, junto con la hora, el estado de la PC, lo que recuerda y los nombres de tus proyectos y de los programas abiertos. Los títulos de las ventanas no se mandan. Lo que escucha sin su nombre no se manda, salvo que actives "responder siempre".
 - El contenido de un proyecto va a Claude cuando le pedís algo sobre él.
 - Si configurás una ciudad, se consulta en wttr.in.
 
@@ -93,7 +96,8 @@ Todo está en `config.json`:
 **Qué puede tocar**
 
 - Solo entra a las carpetas de `projects_dirs`. Trabaja sobre una copia, te muestra los cambios y los aplica únicamente si hacés clic en **Aplicar**. Guarda un respaldo y se puede deshacer.
-- No ve los archivos que suelen tener claves, como `.env`, ni puede borrar archivos o ejecutar programas.
+- No ve los archivos que suelen tener claves, como `.env`, ni puede borrar archivos. Al trabajar en un proyecto no puede ejecutar nada.
+- Cierra programas como si apretaras la X: si hay algo sin guardar, el programa pregunta. Solo termina del todo uno que ya cerró y quedó al lado del reloj, y si se lo volvés a pedir. No puede cerrar Windows, VoiceStudio ni Claude, y para cerrar todo pide confirmación.
 - El servidor solo acepta conexiones de su propia página y desde esta PC.
 
 Todo lo que hace cuenta para los límites de tu plan de Claude. Los proyectos gastan más que la charla.
@@ -112,6 +116,7 @@ Parlantes ← Chrome ← VoiceStudio (texto a voz, en tu PC) ← respuesta
 | `browser_tools.py` | Busca en internet y abre páginas |
 | `memory.py` | Los recuerdos |
 | `projects.py` | Copia, propone, aplica, respalda y deshace cambios en proyectos |
+| `programs.py` | Ve, cierra, abre y minimiza programas |
 | `stats.py` | Lee el estado de la PC |
 | `frontend/` | La pantalla, el oído (`wake.js` reconoce el nombre) y el dial |
 | `abrir_alfred.pyw` | Lo que ejecuta el ícono |
@@ -122,6 +127,7 @@ Para probar los cambios:
 node tests\test_wake.js
 .venv\Scripts\python.exe tests\test_memory.py
 .venv\Scripts\python.exe tests\test_projects.py
+.venv\Scripts\python.exe tests\test_programs.py
 ```
 
 ## Si algo falla
