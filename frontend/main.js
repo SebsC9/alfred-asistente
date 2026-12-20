@@ -347,7 +347,7 @@ function showDecision(data) {
 }
 
 document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') interrupt();
+    if (e.key === 'Escape' && !help.open) interrupt();   // con la ayuda abierta, Esc solo la cierra
 });
 
 function addTranscript(role, text) {

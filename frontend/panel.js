@@ -144,6 +144,7 @@ function setRing(i, value, text) {
 }
 
 function showStats(s) {
+    showRoutines(s.routines);
     setRing(0, s.cpu, `${number(s.cpu)} %`);
     setRing(1, s.ram.used / s.ram.total * 100, `${number(s.ram.used, 1)} de ${number(s.ram.total)} GB`);
     if (cores.length !== s.cores.length) cores = s.cores.map(() => ({ target: 0, shown: 0 }));
@@ -166,6 +167,7 @@ function showStats(s) {
         ['Voz', { lista: 'Lista', cargando: 'Preparándose', cerrada: 'Abra VoiceStudio' }[s.voice], s.voice === 'cerrada'],
         ['Chrome', s.chrome ? 'Conectado' : 'Sin conectar'],
         ['Recuerdos', number(s.memories)],
+        ['Rutinas', number(s.routines.length)],
         ['Proyectos', number(s.projects)],
         ['PC encendida hace', duration(s.uptime)],
     ]);

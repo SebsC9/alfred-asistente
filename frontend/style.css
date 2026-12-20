@@ -61,7 +61,7 @@ main { align-self: center; text-align: center; }
 #loudness output { min-width: 4ch; text-align: left; color: var(--text); }
 
 /* Derecha: la máquina */
-#machine { display: flex; flex-direction: column; justify-content: center; gap: clamp(14px, 2.6vh, 30px); min-height: 0; overflow-y: auto; scrollbar-width: none; }
+#machine { display: flex; flex-direction: column; justify-content: safe center; gap: clamp(14px, 2.6vh, 30px); min-height: 0; padding-top: 44px; overflow-y: auto; scrollbar-width: none; }
 #machine > div { width: 100%; max-width: 340px; margin-left: auto; }
 #machine h2 { font-size: 15px; font-weight: 600; color: var(--cyan); margin-bottom: 4px; }
 #machine .big { font-size: 44px; font-weight: 300; font-stretch: 75%; line-height: 1.1; color: var(--ice); }
@@ -69,6 +69,53 @@ main { align-self: center; text-align: center; }
 #machine dt, #gpu-detail { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #machine dd { text-align: right; white-space: nowrap; }
 #machine dd.alert { color: var(--alert); }
+
+/* La ayuda */
+#open-help, #close-help {
+    font: inherit;
+    padding: 7px 16px;
+    color: var(--text);
+    background: var(--line);
+    border: 1px solid #28566c;
+    border-radius: 4px;
+    cursor: pointer;
+}
+#open-help { position: fixed; top: clamp(20px, 4vh, 48px); right: clamp(20px, 3vw, 64px); }
+#open-help:hover, #close-help:hover { border-color: var(--cyan); }
+#open-help:focus-visible, #close-help:focus-visible { outline: 2px solid var(--brass); outline-offset: 2px; }
+
+#help {
+    margin: auto;
+    width: min(1180px, calc(100vw - 48px));
+    max-height: calc(100vh - 48px);
+    color: var(--text);
+    background: #071b27;
+    border: 1px solid var(--cyan);
+    border-radius: 6px;
+}
+#help[open] { display: flex; flex-direction: column; }
+#help::backdrop { background: rgb(2 10 15 / 0.72); }
+#help header { display: grid; grid-template-columns: 1fr auto; gap: 4px 32px; padding: 24px 28px 20px; border-bottom: 1px solid var(--line); }
+#help header p { grid-column: 1; max-width: 78ch; color: var(--muted); }
+#close-help { grid-area: 1 / 2; align-self: start; }
+#help h2 { font-size: 24px; font-weight: 600; line-height: 1.3; color: var(--ice); }
+#help h3 { font-size: 17px; font-weight: 600; color: var(--cyan); }
+#help h4 { font-size: 15px; font-weight: 600; margin-top: 18px; }
+#help .body { display: grid; grid-template-columns: 340px 1fr; overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: #28566c transparent; }
+#help .body p { color: var(--muted); }
+#help .routines { padding: 22px 28px 28px; background: var(--deep); }
+#help .routines h3 { color: var(--brass); }
+#help .routines > p:last-child { margin-top: 18px; }
+#help .groups { columns: 2; column-gap: 36px; padding: 22px 28px 4px; }
+#help .groups section { break-inside: avoid; margin-bottom: 24px; }
+#help ul { list-style: none; margin-top: 6px; }
+#help li { color: var(--ice); padding-left: 0.45em; text-indent: -0.45em; overflow-wrap: anywhere; }
+#help li::before { content: '"'; }
+#help li::after { content: '"'; }
+#my-routines { margin-top: 12px; }
+#my-routines dt { color: var(--ice); font-size: 17px; overflow-wrap: anywhere; }
+#my-routines dd { margin-bottom: 12px; overflow-wrap: anywhere; }
+#no-routines { margin-top: 12px; }
 
 /* Cambios propuestos en un proyecto */
 #proposal {
@@ -104,4 +151,10 @@ main { align-self: center; text-align: center; }
     #transcript { max-height: 45vh; }
     #machine { overflow: visible; }
     #machine > div { max-width: none; }
+    #help .body { display: block; }
+    #open-help { position: absolute; }
+}
+
+@media (max-width: 620px) {
+    #help .groups { columns: 1; }
 }

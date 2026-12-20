@@ -48,8 +48,81 @@
         </div>
     </section>
 
+    <button id="open-help">Qué puede hacer</button>
+    <dialog id="help" aria-labelledby="help-title">
+        <header>
+            <h2 id="help-title">Qué puede hacer Alfred</h2>
+            <p>Diga "Alfred" y lo que necesite, con sus palabras: estas frases son ejemplos. También puede pedirle varias cosas juntas, como "abrí Steam, poné lofi y minimizá Discord".</p>
+            <button id="close-help">Cerrar</button>
+        </header>
+        <div class="body">
+            <section class="routines">
+                <h3>Sus rutinas</h3>
+                <p>Una rutina es una frase suya que hace varias cosas de una vez.</p>
+                <dl id="my-routines"></dl>
+                <p id="no-routines">Todavía no tiene ninguna. Cree la primera con una frase como la de abajo.</p>
+                <h4>Para crear una</h4>
+                <ul><li>cuando te diga modo programar, abrí Visual Studio Code, poné lofi y decí a trabajar</li></ul>
+                <h4>Para cambiarla o borrarla</h4>
+                <ul><li>agregale a modo programar que minimice Discord</li><li>borrá la rutina modo programar</li></ul>
+                <p>Cada una puede tener hasta 8 pasos: programas, páginas, videos, una búsqueda, las noticias, una frase o apagarse.</p>
+            </section>
+            <div class="groups">
+                <section>
+                    <h3>Videos y música</h3>
+                    <p>Los pone en su Chrome y maneja el que esté sonando.</p>
+                    <ul><li>poneme un video de gatos</li><li>pausá</li><li>sacale la pausa</li><li>siguiente canción</li><li>volumen 30</li><li>saltá el anuncio</li><li>pantalla completa</li></ul>
+                </section>
+                <section>
+                    <h3>Páginas</h3>
+                    <p>Reutiliza la misma pestaña, salvo que le pida otra.</p>
+                    <ul><li>abrí Gmail</li><li>poné el tercero</li><li>bajá</li><li>volvé atrás</li><li>pasame a la pestaña de YouTube</li></ul>
+                </section>
+                <section>
+                    <h3>Programas</h3>
+                    <p>Cerrar es como apretar la X: si hay algo sin guardar, el programa pregunta.</p>
+                    <ul><li>abrí Steam</li><li>minimizá Discord</li><li>cerrá Spotify</li><li>¿qué tengo abierto?</li></ul>
+                </section>
+                <section>
+                    <h3>Preguntas</h3>
+                    <p>Contesta con lo que sabe o lo busca en internet.</p>
+                    <ul><li>¿qué es un agujero negro?</li><li>¿cómo salió Argentina?</li><li>¿qué noticias hay?</li><li>¿cómo está la PC?</li></ul>
+                </section>
+                <section>
+                    <h3>Su pantalla</h3>
+                    <p>Saca una captura solo cuando se lo pide. No la guarda.</p>
+                    <ul><li>¿qué dice este error?</li><li>mirá el otro monitor</li></ul>
+                </section>
+                <section>
+                    <h3>Memoria</h3>
+                    <p>Recuerda lo que le pida, también en otras charlas.</p>
+                    <ul><li>recordá que los martes tengo gimnasio</li><li>olvidá lo del gimnasio</li></ul>
+                </section>
+                <section>
+                    <h3>Proyectos</h3>
+                    <p>Le muestra los cambios y espera su clic antes de guardar nada.</p>
+                    <ul><li>creá un proyecto llamado Agenda</li><li>en Agenda cambiá el fondo a azul</li></ul>
+                </section>
+                <section>
+                    <h3>Apagarlo</h3>
+                    <p>Se despide y cierra también VoiceStudio.</p>
+                    <ul><li>apagate</li></ul>
+                </section>
+                <section>
+                    <h3>Lo que no hace</h3>
+                    <p>No escribe ni hace clic dentro de los programas, no completa formularios, no compra ni envía nada, y no apaga la PC.</p>
+                </section>
+                <section>
+                    <h3>Para callarlo</h3>
+                    <p>Clic en el círculo o la tecla Esc.</p>
+                </section>
+            </div>
+        </div>
+    </dialog>
+
     <div id="proposal" hidden></div>
     <script src="/static/wake.js"></script>
+    <script src="/static/help.js"></script>
     <script src="/static/panel.js"></script>
     <script src="/static/main.js"></script>
 </body>

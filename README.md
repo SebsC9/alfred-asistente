@@ -31,6 +31,7 @@ Además:
 - **Responde a su nombre.** Después de contestar, sigue atento 10 segundos sin que lo nombres. También se puede hacer que responda siempre.
 - **Las órdenes simples son inmediatas.** *"Pausá"*, *"sacale la pausa"*, *"siguiente canción"*, *"volumen 30"* o *"apagate"* se resuelven en tu PC, sin pasar por Claude ni gastar tu plan.
 - **Se lo puede interrumpir** con un clic o con Esc.
+- **Tiene una ayuda a mano.** El botón *Qué puede hacer*, arriba a la derecha, muestra tus rutinas y ejemplos de todo lo que se le puede pedir.
 - **Muestra el estado de la PC** en vivo: procesador, memoria, placa de video, discos, red y los programas que más memoria usan.
 
 ## Qué necesitás

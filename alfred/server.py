@@ -588,6 +588,7 @@ async def send_stats(ws: WebSocket):
             data = await asyncio.to_thread(stats.read)
             data = {**data, "type": "stats", "voice": "cargando" if _warming else "lista" if await voice_ready() else "cerrada",
                     "memories": len(memory.facts()), "projects": len(projects.list()),
+                    "routines": [{"name": n, "does": describe(steps)} for n, steps in routines.all().items()],
                     "media": await web.playing(), "chrome": web.connected}
         except Exception as e:
             print(f"[pantalla] {type(e).__name__}: {e}", flush=True)

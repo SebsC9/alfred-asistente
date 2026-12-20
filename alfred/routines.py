@@ -47,6 +47,7 @@ def _valid(step: dict) -> bool:
 class Routines:
     def __init__(self, path: str):
         self.path = path
+        self._problem = None    # el último error al leer, para avisarlo una sola vez
 
     def _read(self) -> dict[str, list[dict]]:
         try:
@@ -65,7 +66,9 @@ class Routines:
         try:
             return self._read()
         except (OSError, ValueError, AttributeError, TypeError) as e:    # lo editaron a mano y quedó mal
-            print(f"[rutinas] No pude leer rutinas.json: {e}", flush=True)
+            if str(e) != self._problem:
+                print(f"[rutinas] No pude leer rutinas.json: {e}", flush=True)
+            self._problem = str(e)
             return {}
 
     def _write(self, routines: dict[str, list[dict]]):
