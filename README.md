@@ -2,6 +2,8 @@
 
 Le hablás, te contesta con voz propia y en español. Usa tu suscripción de Claude, sin pagar APIs aparte, y la voz se genera en tu propia PC.
 
+Hecho por **Sebastián Contreras** ([SebsC9](https://github.com/SebsC9)).
+
 ![La pantalla de Alfred](docs/pantalla.png)
 
 ## Qué puede hacer
@@ -198,8 +200,8 @@ Quitá la extensión en `chrome://extensions`, borrá la carpeta, el ícono del 
 
 ## Créditos y licencia
 
-Alfred parte de [jarvis-voice-assistant](https://github.com/Julian-Ivanov/jarvis-voice-assistant), de **Julian Ivanov**, que lo publicó bajo licencia MIT. De ahí vienen la idea, el servidor local y la primera pantalla. Esta versión pasa todo al español, reemplaza las APIs pagas por Claude Code y una voz local, y agrega la memoria, los proyectos y el panel de la PC. Está hecha con [Claude Code](https://claude.com/claude-code).
-
 El código se comparte bajo [licencia MIT](LICENSE). Los modelos de voz de VoiceStudio (OmniVoice) tienen su propia licencia, **de uso no comercial**, y lo mismo vale para el audio de `voz/`.
 
-Es un proyecto personal de un fan, sin relación con DC, Anthropic ni Google.
+Es un proyecto personal de un fan, sin relación con DC, Anthropic ni Google. Está hecho con [Claude Code](https://claude.com/claude-code).
+
+Basado en [jarvis-voice-assistant](https://github.com/Julian-Ivanov/jarvis-voice-assistant), de Julian Ivanov (MIT).
