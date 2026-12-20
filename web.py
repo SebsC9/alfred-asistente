@@ -31,6 +31,7 @@ def tidy(title: str) -> str:
     parezca una acción o un bloque."""
     title = re.split(r"\s[|•]\s", title)[0]
     title = re.sub(r"[^\w\s.,:;¿?¡!'\"()&%$/+-]", "", title)
+    title = re.sub(r"\.(?=\s)", "", title)    # "vs." no termina la frase
     return re.sub(r"\s+", " ", title).strip(" .,:;!-")[:90]
 
 

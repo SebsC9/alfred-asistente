@@ -14,6 +14,7 @@ sys.path.insert(0, BASE)
 from web import EXTENSION_ORIGIN, MISSING, Web, tidy
 
 assert tidy("Gatos 😂 graciosos!!! | Canal") == "Gatos graciosos"
+assert tidy("Caballo Loco vs. Custer") == "Caballo Loco vs Custer"
 assert "[" not in tidy("[ACTION:CLOSE] Chrome") and "<" not in tidy("<b>x")
 
 # El identificador sale de la clave del manifiesto: si cambia uno, cambia el otro.

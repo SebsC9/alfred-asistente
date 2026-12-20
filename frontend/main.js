@@ -29,13 +29,17 @@ onlyName.addEventListener('change', () => {
 const heard = document.getElementById('heard');
 let micProblem = '';          // por qué Chrome no está escuchando, si pasa
 let mediaPlaying = false;     // ¿suena un video que puso Alfred? Entonces hay que nombrarlo siempre
+let called = false;           // ¿lo último fue solo "Alfred"? Entonces espera el pedido, aun con un video
 let heardAt = 0;              // cuándo empezó la frase que se está escuchando
 
 let quiet = false;
 
+// ¿Sigue atento sin que lo nombren? Con un video sonando, solo si lo acaban de llamar.
+const isAttentive = (when) => when < attentiveUntil && (!mediaPlaying || called);
+
 function show(state, text) {
-    // Mientras piensa o habla, se baja el volumen del video.
-    const now = state === 'thinking' || state === 'speaking';
+    // Mientras piensa, habla o espera el pedido, se baja el volumen del video.
+    const now = state === 'thinking' || state === 'speaking' || (called && isAttentive(Date.now()));
     if (now !== quiet && ws?.readyState === WebSocket.OPEN) {
         quiet = now;
         ws.send(JSON.stringify({ type: 'quiet', on: now }));
@@ -208,15 +212,16 @@ if (SpeechRecognition) {
         // Se ve en pantalla lo que va entendiendo, aunque no sea para él.
         if (!mediaPlaying) heard.textContent = text;
         if (!last.isFinal) return;
-        const attentive = !mediaPlaying && (!onlyName.checked || heardAt < attentiveUntil);
+        const attentive = isAttentive(heardAt) || (!mediaPlaying && !onlyName.checked);
         heardAt = 0;
         const kind = text ? classify(text, attentive) : 'ignore';
         if (kind === 'ignore') {    // no era para él: no sale de esta página
-            heard.textContent = text && !mediaPlaying && `Escuché "${text}", pero no oí mi nombre`;
+            heard.textContent = text && !mediaPlaying ? `Escuché "${text}", pero no oí mi nombre` : '';
             return;
         }
         heard.textContent = '';
         addTranscript('user', text);
+        called = kind === 'call';
         send(kind === 'call' ? { type: 'call' } : { text });
     };
     recognition.onend = () => {
@@ -248,7 +253,7 @@ function startListening() {
 
 function showListening() {
     if (!isListening) return;
-    const open = !mediaPlaying && Date.now() < attentiveUntil;
+    const open = isAttentive(Date.now());
     if (micProblem) return show('idle', micProblem);
     if (!voiceOk) return show('listening', 'Sin voz: abra VoiceStudio. Mientras tanto, respondo por escrito.');
     show('listening', open ? 'Lo escucho...'
