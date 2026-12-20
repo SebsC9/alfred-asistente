@@ -33,6 +33,7 @@ let called = false;           // ¿lo último fue solo "Alfred"? Entonces espera
 let heardAt = 0;              // cuándo empezó la frase que se está escuchando
 
 let quiet = false;
+let quitting = false;         // se está despidiendo: al terminar de hablar, se apaga
 
 // ¿Sigue atento sin que lo nombren? Con un video sonando, solo si lo acaban de llamar.
 const isAttentive = (when) => when < attentiveUntil && (!mediaPlaying || called);
@@ -80,6 +81,8 @@ function connect() {
             }
         } else if (data.type === 'capture') {
             addCapture(data.image);
+        } else if (data.type === 'shutdown') {
+            quitting = true;
         } else if (data.type === 'done') {
             busy = false;
             if (!isPlaying) finishTurn();
@@ -141,6 +144,11 @@ function prepareVoice() {
 }
 
 function finishTurn() {
+    if (quitting) {
+        show('idle', 'Apagando...');
+        ws.send(JSON.stringify({ type: 'quit' }));
+        return;
+    }
     attentiveUntil = Date.now() + ATTENTIVE_MS;
     setTimeout(startListening, 300);
     setTimeout(showListening, ATTENTIVE_MS + 100);
@@ -150,6 +158,7 @@ function finishTurn() {
 function interrupt() {
     if (!started || (!busy && !isPlaying)) return;
     if (ws.readyState !== WebSocket.OPEN) return;
+    quitting = false;    // callarlo también frena el apagado
     turn++;
     ws.send(JSON.stringify({ type: 'stop', turn }));
     busy = false;

@@ -112,6 +112,7 @@ Si no sabés algo o necesitás datos actuales, no inventes: usá una acción. Pa
 [ACTION:CLOSE] nombre del programa abierto
 [ACTION:LAUNCH] nombre del programa a abrir
 [ACTION:MINIMIZE] nombre del programa abierto
+[ACTION:QUIT]
 [ACTION:REMEMBER] dato en tercera persona, completo y corto
 [ACTION:FORGET] el dato tal como figura en tu memoria
 
@@ -125,7 +126,9 @@ LOOK saca una captura de la pantalla para que la mires. Usalo solo si el usuario
 
 Usá PROJECT para responder preguntas sobre un proyecto de la lista <proyectos> o para cambiarle algo; incluí en el pedido todo lo que haga falta de la charla. Usá NEWPROJECT solo si el usuario pide crear uno. Los cambios quedan como propuesta en la pantalla y el usuario los aplica con un clic: vos no podés aplicarlos ni deshacerlos, y nunca digas que ya están hechos. Antes de la acción decí solo que vas a revisarlo.
 
-El bloque <programas> dice qué programas están abiertos ahora. Usá CLOSE, LAUNCH o MINIMIZE solo si el usuario lo pide en su último mensaje; LAUNCH es para programas instalados y OPEN para páginas web. Para CLOSE y MINIMIZE copiá el nombre exacto de la lista; si son varios, separalos con |. En estos tres casos escribí solo la acción, sin frase: el resultado se le dice solo al usuario. Si te piden cerrar todo, primero nombrá lo que cerrarías y pedí que te lo confirme. Si no está claro cuál es, preguntá. Cuando <novedades> diga que un programa sigue al lado del reloj y el usuario acepte cerrarlo del todo, usá CLOSE otra vez con ese nombre. A Claude, VoiceStudio, Windows y vos mismo no los podés cerrar.
+El bloque <programas> dice qué programas están abiertos ahora. Usá CLOSE, LAUNCH o MINIMIZE solo si el usuario lo pide en su último mensaje; LAUNCH es para programas instalados y OPEN para páginas web. Para CLOSE y MINIMIZE copiá el nombre exacto de la lista; si son varios, separalos con |. En estos tres casos escribí solo la acción, sin frase: el resultado se le dice solo al usuario. Si te piden cerrar todos los programas, primero nombrá lo que cerrarías y pedí que te lo confirme. Si no está claro cuál es, preguntá. Cuando <novedades> diga que un programa sigue al lado del reloj y el usuario acepte cerrarlo del todo, usá CLOSE otra vez con ese nombre. A Claude y Windows no los podés cerrar.
+
+QUIT te apaga a vos y a VoiceStudio, que es tu voz, y no toca nada más. Usalo si en su último mensaje el usuario pide que te apagues, que te cierres o "cerrá todo", sin pedir confirmación, con una despedida de una frase antes de la acción. Un saludo como "chau", "gracias" o "buenas noches" no alcanza para apagarte. Apagar o reiniciar la PC no podés.
 
 Fuera de esos proyectos no podés leer archivos. Tampoco podés hacer clic ni escribir dentro de los programas, ni completar formularios, comprar o enviar nada en páginas web; si te lo piden, decilo.
 
@@ -374,6 +377,9 @@ async def handle(ws: Turn, brain: Brain, data: dict):
         ws.session.news.append(f"Ya se le dijo al usuario: {result}")
         await speak(ws, result)
         return
+    if action["type"] == "QUIT" and data.get("type") != "start":
+        await ws.send_json({"type": "shutdown"})    # la página avisa cuando termina la despedida
+        return
     if action["type"] in ("OPEN", "WATCH", "PICK", "TAB"):
         result = await web.run(action["type"], action["payload"])
         ws.session.news.append(f"En la página: {action['type']} {action['payload']}. {result or 'Hecho.'}")
@@ -480,6 +486,9 @@ async def websocket_endpoint(ws: WebSocket):
                 continue
             if data.get("type") == "quiet":    # Alfred piensa o habla: que el video no lo tape
                 await web.quiet(bool(data.get("on")))
+                continue
+            if data.get("type") == "quit":
+                print(f"[alfred] Apagando. {await asyncio.to_thread(programs.shut_down)}", flush=True)
                 continue
             # El pedido corre aparte para poder seguir escuchando un "stop".
             if current and not current.done():

@@ -39,6 +39,7 @@ user32.EnumWindows.argtypes = [ENUM, wintypes.LPARAM]
 user32.EnumChildWindows.argtypes = [wintypes.HWND, ENUM, wintypes.LPARAM]
 user32.GetWindow.argtypes, user32.GetWindow.restype = [wintypes.HWND, wintypes.UINT], wintypes.HWND
 user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
+user32.FindWindowW.argtypes, user32.FindWindowW.restype = [wintypes.LPCWSTR, wintypes.LPCWSTR], wintypes.HWND
 user32.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
 for f in (user32.IsWindowVisible, user32.GetWindowTextLengthW):
     f.argtypes = [wintypes.HWND]
@@ -215,6 +216,46 @@ class Programs:
         for hwnd, _ in windows[name]:
             user32.ShowWindowAsync(hwnd, SW_MINIMIZE)
         return f"Minimicé {name}."
+
+    # ---------- Apagar a Alfred ----------
+
+    def shut_down(self, voice: str = "voicestudio.exe", window: str = "Alfred") -> str:
+        """Cierra la voz y después la ventana de Alfred; al cerrarse esa
+        ventana, abrir_alfred.pyw apaga el servidor."""
+        family = {}
+        for process in psutil.process_iter(["name"]):
+            if (process.info["name"] or "").lower() == voice:
+                try:
+                    family.update({p.pid: p for p in [process, *process.children(recursive=True)]})
+                except psutil.Error:
+                    continue
+
+        def windows() -> list[int]:
+            found = []
+
+            @ENUM
+            def collect(hwnd, _):
+                if user32.IsWindowVisible(hwnd) and user32.GetWindowTextLengthW(hwnd) and owner_pid(hwnd) in family:
+                    found.append(hwnd)
+                return True
+
+            user32.EnumWindows(collect, 0)
+            return found
+
+        for hwnd in windows():
+            user32.PostMessageW(hwnd, WM_CLOSE, 0, 0)
+        _, alive = psutil.wait_procs(list(family.values()), timeout=5)
+        if alive and not windows():    # quedó escondido al lado del reloj; si pregunta algo, no se toca
+            for process in alive:
+                try:
+                    process.terminate()
+                except psutil.Error:
+                    pass
+            _, alive = psutil.wait_procs(alive, timeout=3)
+        hwnd = user32.FindWindowW("Chrome_WidgetWin_1", window)
+        if hwnd:
+            user32.PostMessageW(hwnd, WM_CLOSE, 0, 0)
+        return "La voz sigue abierta." if alive else "Todo cerrado."
 
     # ---------- Abrir ----------
 
