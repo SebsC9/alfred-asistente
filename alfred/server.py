@@ -32,7 +32,7 @@ from projects import ProjectError, Projects, public
 from stats import Stats
 from web import EXTENSION_ORIGIN, Web
 
-BASE = os.path.dirname(os.path.abspath(__file__))
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))   # la carpeta del proyecto
 with open(os.path.join(BASE, "config.json"), encoding="utf-8") as f:
     config = json.load(f)
 

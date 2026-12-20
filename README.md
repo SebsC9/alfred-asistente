@@ -139,18 +139,20 @@ Parlantes ← Chrome ← VoiceStudio (texto a voz, en tu PC) ← respuesta
 
 | Archivo | Qué hace |
 |---|---|
-| `server.py` | Une todo: recibe lo que decís, consulta a Claude y manda la voz |
-| `brain.py` | Mantiene abierta una conversación con `claude -p`, sin herramientas ni acceso a tus archivos |
-| `quick.py` | Las órdenes simples, que no necesitan a Claude |
-| `browser_tools.py` | Busca en internet |
-| `web.py` y `extension/` | Manejan las pestañas y los videos de tu Chrome |
-| `screen.py` | Saca la captura cuando le pedís que mire |
-| `memory.py` | Los recuerdos |
-| `projects.py` | Copia, propone, aplica, respalda y deshace cambios en proyectos |
-| `programs.py` | Ve, cierra, abre y minimiza programas |
-| `stats.py` | Lee el estado de la PC |
+| `alfred/server.py` | Une todo: recibe lo que decís, consulta a Claude y manda la voz |
+| `alfred/brain.py` | Mantiene abierta una conversación con `claude -p`, sin herramientas ni acceso a tus archivos |
+| `alfred/quick.py` | Las órdenes simples, que no necesitan a Claude |
+| `alfred/browser_tools.py` | Busca en internet |
+| `alfred/web.py` y `extension/` | Manejan las pestañas y los videos de tu Chrome |
+| `alfred/screen.py` | Saca la captura cuando le pedís que mire |
+| `alfred/memory.py` | Los recuerdos |
+| `alfred/projects.py` | Copia, propone, aplica, respalda y deshace cambios en proyectos |
+| `alfred/programs.py` | Ve, cierra, abre y minimiza programas |
+| `alfred/stats.py` | Lee el estado de la PC |
 | `frontend/` | La pantalla, el oído (`wake.js` reconoce el nombre) y el dial |
 | `abrir_alfred.pyw` | Lo que ejecuta el ícono |
+| `voz/` | El audio de la voz y cómo se hizo |
+| `tests/` | Las pruebas |
 
 Para probar los cambios:
 

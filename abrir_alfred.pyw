@@ -19,9 +19,11 @@ import time
 
 import psutil
 
+BASE = os.path.dirname(os.path.abspath(__file__))
+CODE = os.path.join(BASE, "alfred")
+sys.path.insert(0, CODE)
 from web import find_chrome
 
-BASE = os.path.dirname(os.path.abspath(__file__))
 VOICE_PORT, PORT = 3900, 8340
 VOICE_APP = r"shell:AppsFolder\Yupcha.VoiceStudio_7typsprfwscpe!App"
 user32 = ctypes.windll.user32
@@ -41,7 +43,7 @@ def complain(text: str):
 def start_server() -> subprocess.Popen | None:
     with open(os.path.join(BASE, "alfred.log"), "w", encoding="utf-8") as log:
         server = subprocess.Popen(
-            [os.path.join(BASE, ".venv", "Scripts", "python.exe"), os.path.join(BASE, "server.py")],
+            [os.path.join(BASE, ".venv", "Scripts", "python.exe"), os.path.join(CODE, "server.py")],
             cwd=BASE, stdin=subprocess.DEVNULL, stdout=log, stderr=log,
             env={**os.environ, "PYTHONIOENCODING": "utf-8"}, creationflags=subprocess.CREATE_NO_WINDOW,
         )

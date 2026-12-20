@@ -16,7 +16,8 @@ from urllib.parse import quote
 
 # Sale de la clave pública de extension/manifest.json: es siempre el mismo.
 EXTENSION_ORIGIN = "chrome-extension://ikockpkmgooniigdeegjacdpabgdoafh"
-with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "extension", "manifest.json"), encoding="utf-8") as f:
+BASE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+with open(os.path.join(BASE, "extension", "manifest.json"), encoding="utf-8") as f:
     EXTENSION_VERSION = json.load(f)["version"]
 MISSING = "Para eso necesito la extensión de Alfred en su Chrome. Si ya la instaló, espere unos segundos y pídamelo de nuevo."
 LOST = "Se cortó la conexión con Chrome. Vuelve sola en unos segundos; pídamelo de nuevo."

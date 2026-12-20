@@ -1,7 +1,7 @@
 """
 La memoria de Alfred: un archivo de texto, un dato por línea.
 
-Está en memoria.md, en esta carpeta. Se puede leer, corregir o borrar con el
+Está en memoria.md, en la carpeta del proyecto. Se puede leer, corregir o borrar con el
 Bloc de notas; los cambios a mano se toman al recargar la página.
 """
 
