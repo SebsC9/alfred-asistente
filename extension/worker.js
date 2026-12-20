@@ -21,6 +21,7 @@ function connect() {
     socket.onmessage = async (event) => {
         const { id, kind, payload } = JSON.parse(event.data);
         if (kind === 'PING') return;    // solo para que Chrome no duerma la extensión
+        if (kind === 'VERSION') return update(payload);
         let reply;
         try {
             reply = { id, value: await COMMANDS[kind](payload) ?? '' };
@@ -30,6 +31,15 @@ function connect() {
         socket.send(JSON.stringify(reply));
     };
     socket.onerror = () => {};          // Alfred está apagado: se prueba de nuevo más tarde
+}
+
+// Si en la carpeta hay otra versión, la extensión se recarga sola. Prueba una
+// vez por versión, para no quedar recargándose sin fin.
+async function update(version) {
+    if (version === chrome.runtime.getManifest().version) return;
+    if ((await chrome.storage.local.get('tried')).tried === version) return;
+    await chrome.storage.local.set({ tried: version });
+    chrome.runtime.reload();
 }
 
 chrome.alarms.create('connect', { periodInMinutes: 0.5 });
@@ -226,7 +236,8 @@ async function watch({ url, random, here, fresh }) {
     if (!here) await go(tab, url);
     let videos = [];
     for (let i = 0; i < 40 && !videos.length; i++) {
-        videos = await inPage(tab, readResults).catch(() => []);
+        // Mientras la página cambia, Chrome puede contestar con error o con nada.
+        videos = await inPage(tab, readResults).catch(() => null) || [];
         if (!videos.length) await sleep(250);
     }
     if (!videos.length) throw new Say('No encontré videos de eso.');
@@ -235,7 +246,7 @@ async function watch({ url, random, here, fresh }) {
 
 async function pick(wanted) {
     const tab = await activeTab();
-    const links = await inPage(tab, readLinks);
+    const links = await inPage(tab, readLinks) || [];
     let choice;
     if (/^\d+$/.test(wanted.trim())) {
         const n = Number(wanted);

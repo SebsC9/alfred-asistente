@@ -8,6 +8,7 @@ este servidor y acá se le mandan las órdenes.
 
 import asyncio
 import itertools
+import json
 import os
 import re
 import subprocess
@@ -15,6 +16,8 @@ from urllib.parse import quote
 
 # Sale de la clave pública de extension/manifest.json: es siempre el mismo.
 EXTENSION_ORIGIN = "chrome-extension://ikockpkmgooniigdeegjacdpabgdoafh"
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "extension", "manifest.json"), encoding="utf-8") as f:
+    EXTENSION_VERSION = json.load(f)["version"]
 MISSING = "Para eso necesito la extensión de Alfred en su Chrome. Si ya la instaló, espere unos segundos y pídamelo de nuevo."
 
 
@@ -56,6 +59,7 @@ class Web:
         self._arrived.set()
         ping = asyncio.create_task(self._keep_awake(socket))
         try:
+            await socket.send_json({"kind": "VERSION", "payload": EXTENSION_VERSION})
             while True:
                 data = await socket.receive_json()
                 future = self._waiting.pop(data.get("id"), None)
