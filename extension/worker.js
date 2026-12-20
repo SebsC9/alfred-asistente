@@ -237,7 +237,7 @@ async function play(tab, video) {
     return { title: video.text, stuck: problem === 'no arranca' };
 }
 
-async function open({ url, fresh }) {
+async function open({ url, fresh, keep }) {
     const wanted = new URL(url);
     const youtube = isYouTube({ url: wanted.href });
     if (!fresh && !youtube) {
@@ -248,7 +248,7 @@ async function open({ url, fresh }) {
             .find(t => t.url === wanted.href || home && host(new URL(t.url)) === host(wanted));
         if (already) return focus(already);
     }
-    await go(await tabFor(youtube ? 'video' : 'page', fresh), url);
+    await go(await tabFor(youtube ? 'video' : 'page', fresh || (keep && !youtube)), url);
 }
 
 async function watch({ url, random, here, fresh }) {

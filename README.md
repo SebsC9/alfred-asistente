@@ -18,6 +18,8 @@ Le hablás, te contesta con voz propia y en español. Usa tu suscripción de Cla
 | *"Alfred, ¿qué tengo abierto?"* | Te dice qué programas están abiertos |
 | *"Alfred, cerrá Discord y Spotify"* | Los cierra como si apretaras la X |
 | *"Alfred, abrí Steam"*, *"minimizá Chrome"* | Abre lo que esté en el menú Inicio, o minimiza lo abierto |
+| *"Alfred, abrí Steam, poné lofi y minimizá Discord"* | Hace todo, en orden |
+| *"Alfred, cuando te diga modo programar, abrí VS Code y poné lofi"* | Crea una rutina: después alcanza con decir *"Alfred, modo programar"* |
 | *"Alfred, recordá que los martes tengo gimnasio"* | Lo guarda y lo usa en otras charlas |
 | *"Alfred, olvidá lo del gimnasio"* | Lo borra |
 | *"Alfred, ¿cómo está la PC?"* | Te cuenta cómo andan el procesador, la memoria, la placa y los discos |
@@ -67,6 +69,16 @@ En la pantalla de Alfred, **Chrome** tiene que pasar a *Conectado*; puede tardar
 ### Las pestañas
 
 Alfred reutiliza dos pestañas, una para videos y otra para páginas. Si el sitio ya está abierto, pasa a esa. Para tener otra, pedísela: *"abrilo en una pestaña nueva"*. Si en la suya dejaste algo a medio escribir, no la pisa; y si le pedís cerrarla, recargarla o volver atrás, primero te avisa.
+
+### Las rutinas
+
+Una rutina es una frase tuya que hace varias cosas juntas, hasta 8. Se crean, se cambian y se borran hablando:
+
+- *"Alfred, creá una rutina: cuando te diga buen día, abrí Gmail y contame las noticias"*
+- *"Alfred, agregale a modo programar que minimice Discord"*
+- *"Alfred, ¿qué rutinas tengo?"*, *"borrá la rutina modo programar"*
+
+Puede abrir, cerrar y minimizar programas, abrir páginas, poner y manejar videos, buscar algo, decir una frase o apagarse. No puede tocar proyectos ni recuerdos. Al guardarla te dice qué entendió. Al usarla, los pasos se hacen sin consultar a Claude, salvo buscar o contar noticias. Quedan en `rutinas.json`, que se puede editar a mano.
 
 ### El volumen de su voz
 
@@ -118,7 +130,7 @@ Todo está en `config.json`:
 **Qué queda en tu PC**
 
 - La voz se genera localmente.
-- Los recuerdos están en `memoria.md`, que podés editar. `alfred.log` guarda lo último que conversaste.
+- Los recuerdos están en `memoria.md` y las rutinas en `rutinas.json`; podés editar los dos. `alfred.log` guarda lo último que conversaste.
 
 **Qué puede tocar**
 
@@ -146,6 +158,7 @@ Parlantes ← Chrome ← VoiceStudio (texto a voz, en tu PC) ← respuesta
 | `alfred/web.py` y `extension/` | Manejan las pestañas y los videos de tu Chrome |
 | `alfred/screen.py` | Saca la captura cuando le pedís que mire |
 | `alfred/memory.py` | Los recuerdos |
+| `alfred/routines.py` | Las rutinas |
 | `alfred/projects.py` | Copia, propone, aplica, respalda y deshace cambios en proyectos |
 | `alfred/programs.py` | Ve, cierra, abre y minimiza programas |
 | `alfred/stats.py` | Lee el estado de la PC |
@@ -164,6 +177,7 @@ node tests\test_wake.js
 .venv\Scripts\python.exe tests\test_web.py
 .venv\Scripts\python.exe tests\test_quick.py
 .venv\Scripts\python.exe tests\test_failures.py
+.venv\Scripts\python.exe tests\test_routines.py
 ```
 
 ## Si algo falla

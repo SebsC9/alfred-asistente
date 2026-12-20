@@ -6,6 +6,8 @@ config.json
 .venv/
 memoria.md
 memoria.md.tmp
+rutinas.json
+rutinas.json.tmp
 respaldos/
 .chrome-alfred/
 alfred.log

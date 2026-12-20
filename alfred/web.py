@@ -115,14 +115,14 @@ class Web:
         except asyncio.TimeoutError:
             return False
 
-    async def _run(self, kind: str, payload: str) -> str:
+    async def _run(self, kind: str, payload: str, keep: bool) -> str:
         if kind == "OPEN":
             url, _, how = (part.strip() for part in payload.partition(" | "))
             url = url if "://" in url else "https://" + url
             if not re.match(r"https?://[^/\s\"]+\.?[^\s\"]*$", url):
                 raise WebError("Solo puedo abrir páginas web.")
             if self.connected:
-                await self._send("OPEN", {"url": url, "fresh": "nueva" in how.lower()})
+                await self._send("OPEN", {"url": url, "fresh": "nueva" in how.lower(), "keep": keep})
             else:
                 await self._open_outside(url)
             return ""
@@ -147,10 +147,11 @@ class Web:
             return f"Entré en {title}."
         return f"Le pongo {title}." if not result.get("stuck") else f"Le dejé listo {title}, pero Chrome no lo arrancó solo. Dele play usted."
 
-    async def run(self, kind: str, payload: str) -> str:
-        """Una acción del cerebro. Devuelve qué decir, o '' si alcanza con hacerlo."""
+    async def run(self, kind: str, payload: str, keep: bool = False) -> str:
+        """Una acción del cerebro. Devuelve qué decir, o '' si alcanza con hacerlo.
+        keep: no reemplazar la página que abrió recién, en este mismo pedido."""
         try:
-            return await self._run(kind, payload)
+            return await self._run(kind, payload, keep)
         except WebError as e:
             return str(e)
 

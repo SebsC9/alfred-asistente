@@ -99,7 +99,7 @@ class FakeWeb:
     def __init__(self, playing=False):
         self.done, self.media = [], playing
 
-    async def run(self, kind, payload):
+    async def run(self, kind, payload, keep=False):
         self.done.append((kind, payload))
         return ""
 
