@@ -7,7 +7,7 @@ Enciende todo con un doble clic y lo apaga al cerrar la ventana.
 4. Cuando se cierra esa ventana, apaga el servidor que encendió.
 
 VoiceStudio queda abierto: es un programa aparte y quizás se esté usando. Para
-cerrar los dos, se le pide a Alfred ("cerrá todo").
+cerrar los dos, se le dice "Alfred, apagate".
 """
 
 import ctypes

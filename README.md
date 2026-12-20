@@ -73,7 +73,7 @@ La barra **Voz de Alfred**, debajo del círculo, cambia solo su voz. Se recuerda
 
 ### Apagarlo
 
-Decile *"Alfred, cerrá todo"* o *"Alfred, apagate"*: se despide y cierra VoiceStudio y su ventana. Tus otros programas no se tocan. Si te arrepentís, apretá Esc mientras se despide.
+Decile *"Alfred, apagate"* (o *"cerrá todo"*): se despide y cierra VoiceStudio y su ventana. Tus otros programas no se tocan. Si te arrepentís, apretá Esc mientras se despide.
 
 Al cerrar la ventana, Alfred se apaga. VoiceStudio queda abierto.
 
