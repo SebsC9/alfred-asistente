@@ -82,24 +82,26 @@ class Brain:
                     raise BrainError(str(event.get("result") or event.get("subtype")))
                 return (event.get("result") or "").strip()
 
-    async def ask(self, text: str) -> str:
+    async def ask(self, text: str, image: str = None) -> str:
+        """image: un JPEG en base64, para que además mire algo."""
         # Si te interrumpen, la respuesta en curso termina de leerse en segundo
         # plano: así no hay que reiniciar Claude y no se pierde la charla.
-        task = asyncio.create_task(self._ask(text))
+        task = asyncio.create_task(self._ask(text, image))
         task.add_done_callback(lambda t: t.cancelled() or t.exception())
         return await asyncio.shield(task)
 
-    async def _ask(self, text: str) -> str:
+    async def _ask(self, text: str, image: str = None) -> str:
         async with self._lock:
             if self.closed:
                 raise BrainError("La conversación ya terminó.")
             try:
                 if self.proc is None or self.proc.returncode is not None:
                     await self._start()
-                message = {
-                    "type": "user",
-                    "message": {"role": "user", "content": [{"type": "text", "text": text}]},
-                }
+                content = [{"type": "text", "text": text}]
+                if image:
+                    source = {"type": "base64", "media_type": "image/jpeg", "data": image}
+                    content.insert(0, {"type": "image", "source": source})
+                message = {"type": "user", "message": {"role": "user", "content": content}}
                 self.proc.stdin.write((json.dumps(message) + "\n").encode("utf-8"))
                 await self.proc.stdin.drain()
                 return await asyncio.wait_for(self._read_reply(), self.timeout)

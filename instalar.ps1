@@ -56,4 +56,5 @@ $link.Description = 'Abre Alfred'
 $link.Save()
 Write-Host 'Ícono: creado'
 
-Write-Host "`nListo. Abra VoiceStudio para que Alfred tenga voz y haga doble clic en el ícono.`n"
+Write-Host "`nListo. Abra VoiceStudio para que Alfred tenga voz y haga doble clic en el ícono."
+Write-Host "Para que maneje videos y pestañas, falta cargar la extensión en Chrome: está explicado en README.md.`n"

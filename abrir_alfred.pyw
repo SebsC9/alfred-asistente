@@ -18,6 +18,8 @@ import time
 
 import psutil
 
+from web import find_chrome
+
 BASE = os.path.dirname(os.path.abspath(__file__))
 VOICE_PORT, PORT = 3900, 8340
 VOICE_APP = r"shell:AppsFolder\Yupcha.VoiceStudio_7typsprfwscpe!App"
@@ -33,14 +35,6 @@ def is_open(port: int) -> bool:
 
 def complain(text: str):
     user32.MessageBoxW(None, text, "Alfred", 0x10)
-
-
-def find_chrome() -> str | None:
-    for var in ("ProgramFiles", "ProgramFiles(x86)", "LocalAppData"):
-        path = os.path.join(os.environ.get(var, ""), "Google", "Chrome", "Application", "chrome.exe")
-        if os.path.isfile(path):
-            return path
-    return None
 
 
 def start_server() -> subprocess.Popen | None:
@@ -61,7 +55,7 @@ def start_server() -> subprocess.Popen | None:
 
 
 def stop(server: subprocess.Popen):
-    """Apaga el servidor y lo que él haya abierto, nada más."""
+    """Apaga el servidor y lo que él haya abierto, menos el Chrome del usuario."""
     try:
         parent = psutil.Process(server.pid)
         family = parent.children(recursive=True) + [parent]
@@ -69,7 +63,8 @@ def stop(server: subprocess.Popen):
         return
     for p in family:
         try:
-            p.kill()
+            if p.name().lower() != "chrome.exe":
+                p.kill()
         except psutil.NoSuchProcess:
             pass
 
@@ -99,7 +94,10 @@ def main():
     try:
         subprocess.run([
             chrome, f"--user-data-dir={os.path.join(BASE, '.chrome-alfred')}", "--no-first-run",
-            "--no-default-browser-check", "--start-maximized", f"--app=http://localhost:{PORT}",
+            "--no-default-browser-check", "--start-maximized",
+            # Que siga escuchando aunque un video tape su ventana.
+            "--disable-background-timer-throttling", "--disable-renderer-backgrounding",
+            "--disable-backgrounding-occluded-windows", f"--app=http://localhost:{PORT}",
         ])
         time.sleep(2)   # que el servidor termine de cerrar la conversación
     finally:

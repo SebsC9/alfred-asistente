@@ -1,0 +1,20 @@
+{
+  "manifest_version": 3,
+  "name": "Alfred",
+  "version": "1.0",
+  "description": "Deja que Alfred maneje las pestañas de este Chrome cuando se lo pedís por voz.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAsY8cZz0EOIOU15ZEgh1lxiAv2/MEfeunnR9bdIXwzcsR05yaP8XWSEwLBr6PuNIjBlqBDKx65gfhNvLDlk5rp1qAhlhJsSOA6PUY78r2bolZ9WFOXYdnwFLeExxVsfcFmyICFpwIZrcuXdhb/vyc4lP4cdjWYt/FoQQk2g/ctB64ekyF6SNrkyPG6+b2BMzwBubT+oKQ87hgyMwtsa0UI2K4QGtadrOHLnZ0bB3a0LyrQREINHip/dnPt8YQJwGefjrrHy0ondFNDpgZn02mkMUWs3cUaH9cilKparin+YGfAxaqYaM2Gfl6DAhYhgZTJKG8cDNulshDPicbRJTQdwIDAQAB",
+  "minimum_chrome_version": "120",
+  "permissions": [
+    "tabs",
+    "scripting",
+    "alarms"
+  ],
+  "host_permissions": [
+    "http://*/*",
+    "https://*/*"
+  ],
+  "background": {
+    "service_worker": "worker.js"
+  }
+}

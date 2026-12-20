@@ -28,9 +28,18 @@ onlyName.addEventListener('change', () => {
 
 const heard = document.getElementById('heard');
 let micProblem = '';          // por qué Chrome no está escuchando, si pasa
+let mediaPlaying = false;     // ¿suena un video que puso Alfred? Entonces hay que nombrarlo siempre
 let heardAt = 0;              // cuándo empezó la frase que se está escuchando
 
+let quiet = false;
+
 function show(state, text) {
+    // Mientras piensa o habla, se baja el volumen del video.
+    const now = state === 'thinking' || state === 'speaking';
+    if (now !== quiet && ws?.readyState === WebSocket.OPEN) {
+        quiet = now;
+        ws.send(JSON.stringify({ type: 'quiet', on: now }));
+    }
     orb.className = state;
     status.textContent = text;
 }
@@ -51,6 +60,7 @@ function connect() {
         const data = JSON.parse(event.data);
         if (data.type === 'stats') {
             showStats(data);
+            if (data.media !== mediaPlaying) { mediaPlaying = data.media; heard.textContent = ''; showListening(); }
             if (!started) invite(data.voice === 'cargando');
             return;
         }
@@ -64,6 +74,8 @@ function connect() {
                 audioQueue.push(data.audio);
                 if (!isPlaying) playNext();
             }
+        } else if (data.type === 'capture') {
+            addCapture(data.image);
         } else if (data.type === 'done') {
             busy = false;
             if (!isPlaying) finishTurn();
@@ -170,13 +182,13 @@ if (SpeechRecognition) {
         if (micProblem) { micProblem = ''; showListening(); }
         const text = bestVersion(Array.from(last, v => v.transcript.trim()));
         // Se ve en pantalla lo que va entendiendo, aunque no sea para él.
-        heard.textContent = text;
+        if (!mediaPlaying) heard.textContent = text;
         if (!last.isFinal) return;
-        const attentive = !onlyName.checked || heardAt < attentiveUntil;
+        const attentive = !mediaPlaying && (!onlyName.checked || heardAt < attentiveUntil);
         heardAt = 0;
         const kind = text ? classify(text, attentive) : 'ignore';
         if (kind === 'ignore') {    // no era para él: no sale de esta página
-            heard.textContent = text && `Escuché "${text}", pero no oí mi nombre`;
+            heard.textContent = text && !mediaPlaying && `Escuché "${text}", pero no oí mi nombre`;
             return;
         }
         heard.textContent = '';
@@ -212,11 +224,11 @@ function startListening() {
 
 function showListening() {
     if (!isListening) return;
-    const open = Date.now() < attentiveUntil;
+    const open = !mediaPlaying && Date.now() < attentiveUntil;
     if (micProblem) return show('idle', micProblem);
     if (!voiceOk) return show('listening', 'Sin voz: abra VoiceStudio. Mientras tanto, respondo por escrito.');
     show('listening', open ? 'Lo escucho...'
-        : onlyName.checked ? 'Diga "Alfred" para hablarme. Clic para pausar.' : 'Lo escucho. Clic para pausar.');
+        : onlyName.checked || mediaPlaying ? 'Diga "Alfred" para hablarme. Clic para pausar.' : 'Lo escucho. Clic para pausar.');
 }
 
 function stopListening() {
@@ -306,6 +318,15 @@ function addTranscript(role, text) {
     div.textContent = text;
     transcript.appendChild(div);
     transcript.scrollTop = transcript.scrollHeight;
+}
+
+function addCapture(base64) {
+    const img = document.createElement('img');
+    img.src = `data:image/jpeg;base64,${base64}`;
+    img.alt = 'La captura de pantalla que miró Alfred';
+    transcript.querySelectorAll('img').forEach(old => old.remove());   // solo la última
+    transcript.appendChild(img);
+    img.onload = () => { transcript.scrollTop = transcript.scrollHeight; };
 }
 
 connect();

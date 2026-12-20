@@ -164,6 +164,7 @@ function showStats(s) {
     fillList('network', [['Bajada', speed(s.net.down)], ['Subida', speed(s.net.up)]]);
     fillList('self', [
         ['Voz', { lista: 'Lista', cargando: 'Preparándose', cerrada: 'Abra VoiceStudio' }[s.voice], s.voice === 'cerrada'],
+        ['Chrome', s.chrome ? 'Conectado' : 'Sin conectar'],
         ['Recuerdos', number(s.memories)],
         ['Proyectos', number(s.projects)],
         ['PC encendida hace', duration(s.uptime)],

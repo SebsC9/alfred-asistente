@@ -33,6 +33,7 @@ body {
 #transcript { margin-top: 32px; overflow-y: auto; min-height: 0; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 #transcript:empty::before { content: 'Aquí va a aparecer la conversación.'; color: var(--muted); }
 #transcript div { max-width: 46ch; margin-bottom: 12px; overflow-wrap: anywhere; }
+#transcript img { display: block; width: 100%; max-width: 420px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 4px; }
 #transcript .user { color: var(--muted); }
 #transcript .alfred { color: var(--ice); font-size: 17px; }
 

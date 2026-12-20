@@ -11,7 +11,10 @@ Le hablás, te contesta con voz propia y en español. Usa tu suscripción de Cla
 | *"Alfred, ¿qué es un agujero negro?"* | Contesta en voz alta, corto y con modales de mayordomo inglés |
 | *"Alfred, ¿cómo salió Argentina?"* | Lo busca en internet y te lo resume |
 | *"Alfred, ¿qué noticias hay?"* | Resume las noticias del día |
-| *"Alfred, abrí YouTube"* | Abre la página en tu navegador |
+| *"Alfred, poneme un video de gatos"*, *"poné uno random"* | Lo busca en YouTube y lo pone en tu Chrome |
+| *"Alfred, bajá"*, *"pausalo"*, *"volumen al 30"*, *"poné el tercero"*, *"volvé atrás"* | Maneja la pestaña y el video |
+| *"Alfred, abrí YouTube"*, *"pasame a la pestaña de Gmail"* | Abre una página o cambia de pestaña |
+| *"Alfred, ¿qué dice este error?"* | Mira la pantalla y te explica |
 | *"Alfred, ¿qué tengo abierto?"* | Te dice qué programas están abiertos |
 | *"Alfred, cerrá Discord y Spotify"* | Los cierra como si apretaras la X |
 | *"Alfred, abrí Steam"*, *"minimizá Chrome"* | Abre lo que esté en el menú Inicio, o minimiza lo abierto |
@@ -50,6 +53,18 @@ Está probado en una sola PC: Windows 11, Ryzen 5 5600G, 16 GB de memoria y una 
 3. Abrí VoiceStudio y esperá a que termine de bajar sus modelos.
 4. Doble clic en el ícono **Alfred** y después en el círculo. Chrome te va a pedir permiso para usar el micrófono.
 
+### La extensión, para que maneje tu Chrome
+
+Sin ella Alfred abre páginas, pero no puede poner videos, bajar ni pausar.
+
+1. En tu Chrome, entrá a `chrome://extensions`.
+2. Activá **Modo de desarrollador**, arriba a la derecha.
+3. Apretá **Cargar descomprimida** y elegí la carpeta `extension` de este proyecto.
+
+En la pantalla de Alfred, **Chrome** tiene que pasar a *Conectado*; puede tardar hasta 30 segundos.
+
+### Apagarlo
+
 Al cerrar la ventana, Alfred se apaga. VoiceStudio queda abierto.
 
 ### Ponerle la voz de la captura
@@ -86,6 +101,7 @@ Todo está en `config.json`:
 - El audio del micrófono va a Google, porque el reconocimiento de voz es el de Chrome.
 - Lo que le decís a Alfred va a Claude, junto con la hora, el estado de la PC, lo que recuerda y los nombres de tus proyectos y de los programas abiertos. Los títulos de las ventanas no se mandan. Lo que escucha sin su nombre no se manda, salvo que actives "responder siempre".
 - El contenido de un proyecto va a Claude cuando le pedís algo sobre él.
+- Cuando le pedís que mire la pantalla, la captura entera del monitor va a Claude, con todo lo que se vea. Te la muestra y no la guarda. Nunca mira por su cuenta.
 - Si configurás una ciudad, se consulta en wttr.in.
 
 **Qué queda en tu PC**
@@ -98,7 +114,8 @@ Todo está en `config.json`:
 - Solo entra a las carpetas de `projects_dirs`. Trabaja sobre una copia, te muestra los cambios y los aplica únicamente si hacés clic en **Aplicar**. Guarda un respaldo y se puede deshacer.
 - No ve los archivos que suelen tener claves, como `.env`, ni puede borrar archivos. Al trabajar en un proyecto no puede ejecutar nada.
 - Cierra programas como si apretaras la X: si hay algo sin guardar, el programa pregunta. Solo termina del todo uno que ya cerró y quedó al lado del reloj, y si se lo volvés a pedir. No puede cerrar Windows, VoiceStudio ni Claude, y para cerrar todo pide confirmación.
-- El servidor solo acepta conexiones de su propia página y desde esta PC.
+- En Chrome sigue enlaces, se desplaza y usa los controles del video. No aprieta botones, no completa formularios y no compra ni envía nada. La extensión necesita el permiso de *leer y modificar las páginas* para poder bajar o pausar; no manda el contenido de las páginas a nadie, y solo recibe órdenes del servidor de Alfred en tu PC. Su código está en [extension/worker.js](extension/worker.js).
+- El servidor solo acepta conexiones de su propia página y de su extensión, y desde esta PC.
 
 Todo lo que hace cuenta para los límites de tu plan de Claude. Los proyectos gastan más que la charla.
 
@@ -113,7 +130,9 @@ Parlantes ← Chrome ← VoiceStudio (texto a voz, en tu PC) ← respuesta
 |---|---|
 | `server.py` | Une todo: recibe lo que decís, consulta a Claude y manda la voz |
 | `brain.py` | Mantiene abierta una conversación con `claude -p`, sin herramientas ni acceso a tus archivos |
-| `browser_tools.py` | Busca en internet y abre páginas |
+| `browser_tools.py` | Busca en internet |
+| `web.py` y `extension/` | Manejan las pestañas y los videos de tu Chrome |
+| `screen.py` | Saca la captura cuando le pedís que mire |
 | `memory.py` | Los recuerdos |
 | `projects.py` | Copia, propone, aplica, respalda y deshace cambios en proyectos |
 | `programs.py` | Ve, cierra, abre y minimiza programas |
@@ -128,6 +147,7 @@ node tests\test_wake.js
 .venv\Scripts\python.exe tests\test_memory.py
 .venv\Scripts\python.exe tests\test_projects.py
 .venv\Scripts\python.exe tests\test_programs.py
+.venv\Scripts\python.exe tests\test_web.py
 ```
 
 ## Si algo falla
@@ -138,11 +158,12 @@ node tests\test_wake.js
 | Dice "no oí mi nombre" | Chrome entendió otra cosa. Repetilo, o destildá "Responder solo si digo Alfred" |
 | No escucha nada | El permiso del micrófono en Chrome y cuál es el micrófono predeterminado de Windows |
 | No se abre | El motivo está en `alfred.log` |
+| No maneja los videos | Que en la pantalla de Alfred diga *Chrome: Conectado*, y que la extensión esté en el perfil de Chrome que usás |
 | Moviste la carpeta | Borrá `.venv` y volvé a ejecutar `instalar.ps1` |
 
 ## Cómo se desinstala
 
-Borrá la carpeta, el ícono del escritorio y, si no lo usás para otra cosa, VoiceStudio. Tus proyectos están en `Documentos\Proyectos`: guardalos si los querés.
+Quitá la extensión en `chrome://extensions`, borrá la carpeta, el ícono del escritorio y, si no lo usás para otra cosa, VoiceStudio. Tus proyectos están en `Documentos\Proyectos`: guardalos si los querés.
 
 ## Créditos y licencia
 

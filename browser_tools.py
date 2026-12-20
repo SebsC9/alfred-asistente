@@ -1,14 +1,11 @@
 """
-Las manos de Alfred en internet: buscar información y abrir páginas.
+Las manos de Alfred en internet: buscar información.
 
 Buscar usa la búsqueda web de Claude, en un proceso aparte que no puede hacer
-otra cosa. Abrir usa tu navegador de siempre.
+otra cosa. Las páginas y los videos están en web.py.
 """
 
-import asyncio
 import time
-import webbrowser
-from urllib.parse import urlparse
 
 from brain import Brain
 
@@ -21,11 +18,3 @@ async def search(query: str, model: str) -> str:
         return await searcher.ask(f"Hoy es {time.strftime('%d/%m/%Y')}. Buscá: {query}")
     finally:
         await searcher.close()
-
-
-async def open_url(url: str):
-    """Abre una página en tu navegador. Solo http y https, nunca archivos."""
-    parsed = urlparse(url)
-    if parsed.scheme not in ("http", "https") or not parsed.hostname:
-        raise ValueError("Solo se pueden abrir páginas web")
-    await asyncio.to_thread(webbrowser.open, url)
