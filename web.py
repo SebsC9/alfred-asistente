@@ -19,6 +19,7 @@ EXTENSION_ORIGIN = "chrome-extension://ikockpkmgooniigdeegjacdpabgdoafh"
 with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "extension", "manifest.json"), encoding="utf-8") as f:
     EXTENSION_VERSION = json.load(f)["version"]
 MISSING = "Para eso necesito la extensión de Alfred en su Chrome. Si ya la instaló, espere unos segundos y pídamelo de nuevo."
+LOST = "Se cortó la conexión con Chrome. Vuelve sola en unos segundos; pídamelo de nuevo."
 
 
 def find_chrome() -> str | None:
@@ -70,6 +71,9 @@ class Web:
             if self._socket is socket:
                 self._socket = None
                 self._arrived.clear()
+                for future in self._waiting.values():    # nadie va a contestar: que no esperen
+                    if not future.done():
+                        future.set_result({"error": LOST, "detail": "se cortó la conexión"})
 
     @staticmethod
     async def _keep_awake(socket):
@@ -87,6 +91,9 @@ class Web:
             reply = await asyncio.wait_for(future, timeout)
         except asyncio.TimeoutError:
             raise WebError("Chrome no me respondió. ¿Lo intento de nuevo?")
+        except Exception as e:    # se cortó justo al mandarle la orden
+            print(f"[chrome] {kind}: {type(e).__name__}: {e}", flush=True)
+            raise WebError(LOST)
         finally:
             self._waiting.pop(number, None)
         if "error" in reply:

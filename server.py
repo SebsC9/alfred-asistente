@@ -13,6 +13,7 @@ import json
 import os
 import re
 import time
+import traceback
 from contextlib import asynccontextmanager
 from urllib.parse import quote
 
@@ -22,6 +23,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 import browser_tools
+import quick
 import screen
 from brain import Brain, BrainError
 from memory import Memory
@@ -215,6 +217,7 @@ class Session:
         self.proposal = None   # cambios esperando tu clic
         self.applied = None    # últimos cambios aplicados, para deshacer
         self.news = []         # lo que el cerebro todavía no sabe
+        self.paused = False    # ¿lo último fue pausar? Entonces "seguí" es sobre el video
 
 
 def plain(text: str) -> str:
@@ -321,33 +324,56 @@ async def decide(ws: WebSocket, session: Session, data: dict):
     await ws.send_json({"type": "decision", "id": data.get("id"), "state": state, "text": text})
 
 
-async def handle(ws: Turn, brain: Brain, data: dict):
-    if data.get("type") == "call":
-        await speak(ws, CALL_REPLY)
-        return
+async def think(ws: Turn, brain: Brain, data: dict, text: str):
+    """Le pregunta a Claude. Devuelve qué decir y qué hacer."""
     context = f"Fecha y hora: {time.strftime('%d/%m/%Y %H:%M')}. {await asyncio.to_thread(stats.summary)}"
     if data.get("type") == "start":
         context += f" {await get_weather()} {get_tasks()}"
         text = "Acabo de encenderte. Saludame según la hora, en una o dos frases. Comentá el clima o las tareas solo si figuran en el contexto."
-    else:
-        text = str(data.get("text", "")).strip()[:2000]
-        if not text:
-            return
-        print(f"  Vos:    {text}", flush=True)
 
     blocks = f"<contexto>{context.strip()}</contexto>\n<proyectos>{plain(', '.join(projects.list())) or 'ninguno'}</proyectos>\n"
     if data.get("type") != "start":
         blocks += f"<programas>{plain(', '.join(await asyncio.to_thread(programs.list))) or 'ninguno'}</programas>\n"
-    if ws.session.news:
+    told = len(ws.session.news)
+    if told:
         blocks += f"<novedades>{plain(' '.join(ws.session.news))}</novedades>\n"
-        ws.session.news = []
     start = time.perf_counter()
     reply = await brain.ask(blocks + text)
+    del ws.session.news[:told]    # recién ahora: si Claude falló, se las cuenta la próxima
     print(f"  [cerebro: {time.perf_counter() - start:.1f} s]", flush=True)
     if "<invoke" in reply:    # a veces la escribe con otro formato: no se lee en voz alta, se repite
         reply = await brain.ask("Esa acción no tenía el formato correcto y no se hizo. Escribila de nuevo como [ACTION:TIPO] dato, sin nada más.")
         reply = reply.split("<invoke")[0]
-    spoken, action = extract_action(reply)
+    return extract_action(reply)
+
+
+async def quick_order(session: Session, text: str) -> dict | None:
+    """Una orden simple, que no necesita a Claude."""
+    action = quick.match(text, paused=session.paused)
+    # Preguntarle a Chrome si suena algo solo vale la pena si eso cambia la respuesta.
+    if not action and quick.match(text, playing=True) and await web.playing():
+        action = quick.match(text, playing=True)
+    session.paused = False
+    return action
+
+
+async def handle(ws: Turn, brain: Brain, data: dict):
+    if data.get("type") == "call":
+        await speak(ws, CALL_REPLY)
+        return
+    text, spoken, action = "", "", None
+    if data.get("type") != "start":
+        text = str(data.get("text", "")).strip()[:2000]
+        if not text:
+            return
+        print(f"  Vos:    {text}", flush=True)
+        action = await quick_order(ws.session, text)
+    if action:
+        print("  [orden rápida, sin Claude]", flush=True)
+        if action["type"] == "QUIT":
+            spoken = f"Hasta luego, {USER_ADDRESS}." if USER_ADDRESS else "Hasta luego."
+    else:
+        spoken, action = await think(ws, brain, data, text)
 
     # La memoria se guarda antes de hablar, para no decir "anotado" si falló.
     if action and action["type"] in ("REMEMBER", "FORGET"):
@@ -383,6 +409,7 @@ async def handle(ws: Turn, brain: Brain, data: dict):
     if action["type"] in ("OPEN", "WATCH", "PICK", "TAB"):
         result = await web.run(action["type"], action["payload"])
         ws.session.news.append(f"En la página: {action['type']} {action['payload']}. {result or 'Hecho.'}")
+        ws.session.paused = action["payload"] == "pausar" and not result
         if result:
             await speak(ws, result)
         return
@@ -415,13 +442,45 @@ async def lifespan(app: FastAPI):
 app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 
 
+BRAIN_EXCUSES = {
+    "internet": "No logro conectarme con Claude. Revise si tiene internet.",
+    "sesion": "Claude me pide iniciar sesión de nuevo. Abra una terminal, escriba claude y siga los pasos.",
+    "saturado": "Los servidores de Claude están saturados. Pruebe de nuevo en unos minutos.",
+    "demora": "Tardé demasiado y dejé ese pedido. ¿Me lo repite?",
+    "falta": "No encuentro Claude Code en esta PC, y sin él no puedo pensar.",
+    "otro": "Claude me devolvió un error. El detalle quedó en el archivo alfred.log.",
+}
+
+
+def excuse(e: BrainError) -> str:
+    """Por qué no pudo pensar, dicho para el usuario."""
+    if e.kind == "limite":
+        text = "Llegó al límite de uso de su plan de Claude."
+        if e.resets:
+            when = time.localtime(e.resets)
+            day = "" if when[:3] == time.localtime()[:3] else f" del {when.tm_mday}/{when.tm_mon}"
+            text += f" Se renueva a las {when.tm_hour}:{when.tm_min:02}{day}."
+        text += " Mientras tanto, puedo pausar y manejar el video."
+    else:
+        text = BRAIN_EXCUSES[e.kind]
+    return text + (" Además, perdí el hilo de lo que veníamos hablando." if e.forgot else "")
+
+
 async def run_turn(ws: Turn, brain: Brain, data: dict):
+    """Pase lo que pase avisa y termina: la página no escucha hasta el "done"."""
     try:
-        await handle(ws, brain, data)
-    except BrainError as e:
-        print(f"[cerebro] {e}", flush=True)
-        await speak(ws, "Disculpe, no pude conectarme con mi cerebro. Revise la ventana del servidor.")
-    await ws.send_json({"type": "done"})
+        try:
+            await handle(ws, brain, data)
+        except BrainError as e:
+            print(f"[cerebro] {e.kind}: {e}", flush=True)
+            await speak(ws, excuse(e))
+        except WebSocketDisconnect:    # cerraron la página: no hay a quién avisarle
+            raise
+        except Exception:
+            print(f"[alfred] Falló el pedido:\n{traceback.format_exc()}", flush=True)
+            await speak(ws, "Algo me falló y no pude con ese pedido. El detalle quedó en el archivo alfred.log.")
+    finally:
+        await ws.send_json({"type": "done"})
 
 
 async def voice_ready() -> bool:

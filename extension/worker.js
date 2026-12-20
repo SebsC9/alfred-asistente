@@ -76,9 +76,29 @@ async function remember(slot, tab) {
     await chrome.storage.session.set({ [slot]: tab.id });
 }
 
-// ¿El usuario dejó algo a medio escribir ahí? Entonces no se la pisa.
-const hasDraft = tab => inPage(tab, () => [...document.querySelectorAll('textarea, [contenteditable="true"]')]
-    .some(e => e.checkVisibility() && (e.value ?? e.innerText).trim() && e.value !== e.defaultValue)).catch(() => false);
+// ¿El usuario dejó algo a medio escribir ahí? Entonces no se la pisa. Los
+// editores de correo o chat no son cuadros de texto comunes, y algunos están
+// en un marco aparte. Lo escrito en un buscador no cuenta.
+const hasDraft = tab => chrome.scripting.executeScript({
+    target: { tabId: tab.id, allFrames: true },
+    func: () => {
+        const search = '[role="search"], [role="combobox"], [role="searchbox"], form[action*="search"]';
+        return [...document.querySelectorAll('textarea, [contenteditable]')].some(e => e.checkVisibility() && !e.closest(search)
+            && (e.matches('textarea') ? e.value.trim() && e.value !== e.defaultValue : e.isContentEditable && e.innerText.trim()));
+    },
+}).then(frames => frames.some(f => f.result)).catch(() => false);
+
+// Cerrar, recargar o volver atrás es sobre esa página: se avisa una vez y, si insiste, se hace.
+let warned = { id: null, at: 0 };
+async function careful(tab) {
+    const insists = warned.id === tab.id && Date.now() - warned.at < 60000;
+    if (!insists && await hasDraft(tab)) {
+        warned = { id: tab.id, at: Date.now() };
+        throw new Say('Ahí hay algo a medio escribir y se perdería. Si quiere que siga igual, pídamelo otra vez.');
+    }
+    warned = { id: null, at: 0 };
+    return tab.id;
+}
 
 async function tabFor(slot, fresh) {
     let tab = null;
@@ -88,7 +108,7 @@ async function tabFor(slot, fresh) {
             const open = (await chrome.tabs.query({})).filter(isYouTube);
             tab = open.find(t => t.active) || open[0] || null;
         }
-        if (tab && !isYouTube(tab) && await hasDraft(tab)) tab = null;
+        if (tab && await hasDraft(tab)) tab = null;
     }
     tab = tab || await newTab();
     await remember(slot, tab);
@@ -245,7 +265,7 @@ async function watch({ url, random, here, fresh }) {
 }
 
 async function pick(wanted) {
-    const tab = await activeTab();
+    let tab = await activeTab();
     const links = await inPage(tab, readLinks) || [];
     let choice;
     if (/^\d+$/.test(wanted.trim())) {
@@ -265,6 +285,7 @@ async function pick(wanted) {
     }
     // Acá están las cuentas del usuario: lo delicado lo hace él.
     if (NOT_FOR_ME.test(normalize(choice.text))) throw new Say('Ese enlace prefiero que lo apriete usted.');
+    if (await hasDraft(tab)) tab = await newTab();
     if (choice.video) return play(tab, choice);
     await go(tab, choice.href);
     return { title: choice.text, link: true };
@@ -289,10 +310,10 @@ async function control(order) {
         const step = words[1] === 'anterior' ? -1 : 1;
         return focus(tabs[(tab.index + step + tabs.length) % tabs.length]);
     }
-    if (verb === 'cerrar') return chrome.tabs.remove((words[1] === 'video' ? await videoTab() : await activeTab()).id);
-    if (verb === 'recargar') return chrome.tabs.reload((await activeTab()).id);
+    if (verb === 'cerrar') return chrome.tabs.remove(await careful(words[1] === 'video' ? await videoTab() : await activeTab()));
+    if (verb === 'recargar') return chrome.tabs.reload(await careful(await activeTab()));
     if (verb === 'atras') {
-        return chrome.tabs.goBack((await activeTab()).id).catch(() => { throw new Say('No hay una página anterior.'); });
+        return chrome.tabs.goBack(await careful(await activeTab())).catch(() => { throw new Say('No hay una página anterior.'); });
     }
     if (['bajar', 'subir', 'principio', 'final'].includes(verb)) {
         return inPage(await activeTab(), (verb, times) => {

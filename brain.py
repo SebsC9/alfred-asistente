@@ -9,12 +9,25 @@ la respuesta, también en JSON. La memoria de la charla vive en ese proceso.
 import asyncio
 import json
 import os
+import re
 import shutil
 import tempfile
+import uuid
 
 
 class BrainError(Exception):
-    pass
+    """kind dice el motivo, para poder explicarlo: limite, internet, sesion,
+    saturado, demora u otro."""
+
+    def __init__(self, text: str, kind: str = "otro"):
+        super().__init__(text)
+        self.kind = kind
+        self.resets = None     # si es el límite del plan, cuándo se renueva
+        self.forgot = False    # ¿hubo que reiniciar a Claude y se perdió la charla?
+
+
+class _Answered(BrainError):
+    """Claude contestó con un error, pero el proceso sigue sano."""
 
 
 def _clean_env() -> dict:
@@ -33,14 +46,16 @@ class Brain:
         self.tools = tools  # vacío = solo conversar
         self.proc = None
         self.cwd = cwd  # si se indica, Claude queda encerrado en esa carpeta
-        self.info = {}
         self.closed = False
+        self._limit = {}       # lo último que dijo Claude sobre los límites del plan
+        self._retry = None     # el último reintento del pedido en curso
+        self._talked = False   # ¿hay una charla que se pueda perder?
         self._lock = asyncio.Lock()
 
     async def _start(self):
         exe = shutil.which("claude")
         if not exe:
-            raise BrainError("No encuentro el programa 'claude'.")
+            raise BrainError("No encuentro el programa 'claude'.", "falta")
         workdir = self.cwd or os.path.join(tempfile.gettempdir(), "alfred-cerebro")
         os.makedirs(workdir, exist_ok=True)
         self.proc = await asyncio.create_subprocess_exec(
@@ -66,7 +81,20 @@ class Brain:
             limit=8 * 1024 * 1024,
         )
 
+    def _explain(self, text: str) -> tuple[str, str]:
+        """El motivo de un error que contestó Claude."""
+        if self._limit.get("status") == "rejected" or re.search(r"(usage|session|weekly|hit your).{0,20}limit", text, re.I):
+            return text, "limite"
+        if re.search(r"/login|log ?in|oauth|api key|authenticat", text, re.I):
+            return text, "sesion"
+        if re.search(r"unable to connect|connection error|ENOTFOUND|ECONN", text, re.I):
+            return text, "internet"
+        if re.search(r"overloaded|\b5\d\d\b", text, re.I):
+            return text, "saturado"
+        return text, "otro"
+
     async def _read_reply(self) -> str:
+        self._retry = None
         while True:
             line = await self.proc.stdout.readline()
             if not line:
@@ -75,12 +103,36 @@ class Brain:
                 event = json.loads(line)
             except ValueError:
                 continue
-            if event.get("type") == "system" and event.get("subtype") == "init":
-                self.info = event
+            if event.get("type") == "rate_limit_event":
+                self._limit = event.get("rate_limit_info") or {}
+            elif event.get("type") == "system" and event.get("subtype") == "api_retry":
+                self._retry = event
+                # Sin conexión, Claude insiste en silencio más de un minuto. Al
+                # cuarto intento (unos 6 segundos) conviene avisar.
+                if event.get("error_status") is None and event.get("attempt", 0) >= 4:
+                    raise BrainError("Claude no logra conectarse.", "internet")
             elif event.get("type") == "result":
                 if event.get("is_error"):
-                    raise BrainError(str(event.get("result") or event.get("subtype")))
+                    raise _Answered(*self._explain(str(event.get("result") or event.get("subtype"))))
                 return (event.get("result") or "").strip()
+
+    async def _interrupt(self) -> bool:
+        """Frena el pedido trabado sin cerrar a Claude, para no perder la charla."""
+        async def stop():
+            order = {"type": "control_request", "request_id": uuid.uuid4().hex, "request": {"subtype": "interrupt"}}
+            self.proc.stdin.write((json.dumps(order) + "\n").encode("utf-8"))
+            await self.proc.stdin.drain()
+            while line := await self.proc.stdout.readline():
+                try:
+                    if json.loads(line).get("type") == "result":
+                        return True
+                except ValueError:
+                    pass
+            return False
+        try:
+            return self.proc is not None and await asyncio.wait_for(stop(), 5)
+        except (OSError, asyncio.TimeoutError):
+            return False
 
     async def ask(self, text: str, image: str = None) -> str:
         """image: un JPEG en base64, para que además mire algo."""
@@ -104,14 +156,27 @@ class Brain:
                 message = {"type": "user", "message": {"role": "user", "content": content}}
                 self.proc.stdin.write((json.dumps(message) + "\n").encode("utf-8"))
                 await self.proc.stdin.drain()
-                return await asyncio.wait_for(self._read_reply(), self.timeout)
-            except BaseException as e:
-                # Si algo falla a mitad de camino, descartamos el proceso para
-                # que una respuesta atrasada no se mezcle con la siguiente.
+                reply = await asyncio.wait_for(self._read_reply(), self.timeout)
+                self._talked = True
+                return reply
+            except asyncio.CancelledError:
                 await self._kill()
-                if isinstance(e, (BrainError, asyncio.CancelledError)):
-                    raise
-                raise BrainError(f"{type(e).__name__}: {e}") from e
+                raise
+            except Exception as e:
+                error = e
+                if isinstance(e, asyncio.TimeoutError):
+                    error = BrainError("Claude tardó demasiado.", "saturado" if self._retry else "demora")
+                elif not isinstance(e, BrainError):
+                    error = BrainError(f"{type(e).__name__}: {e}")
+                if error.kind == "limite":
+                    error.resets = self._limit.get("resetsAt")
+                # Si no se lo puede frenar, descartamos el proceso para que una
+                # respuesta atrasada no se mezcle con la siguiente.
+                stuck = isinstance(e, asyncio.TimeoutError) or error.kind == "internet"
+                if not isinstance(e, _Answered) and not (stuck and await self._interrupt()):
+                    await self._kill()
+                    error.forgot, self._talked = self._talked, False
+                raise error from e
 
     async def close(self):
         self.closed = True

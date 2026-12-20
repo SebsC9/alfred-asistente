@@ -27,6 +27,7 @@ Le hablás, te contesta con voz propia y en español. Usa tu suscripción de Cla
 Además:
 
 - **Responde a su nombre.** Después de contestar, sigue atento 10 segundos sin que lo nombres. También se puede hacer que responda siempre.
+- **Las órdenes simples son inmediatas.** *"Pausá"*, *"sacale la pausa"*, *"siguiente canción"*, *"volumen 30"* o *"apagate"* se resuelven en tu PC, sin pasar por Claude ni gastar tu plan.
 - **Se lo puede interrumpir** con un clic o con Esc.
 - **Muestra el estado de la PC** en vivo: procesador, memoria, placa de video, discos, red y los programas que más memoria usan.
 
@@ -65,7 +66,7 @@ En la pantalla de Alfred, **Chrome** tiene que pasar a *Conectado*; puede tardar
 
 ### Las pestañas
 
-Alfred reutiliza dos pestañas, una para videos y otra para páginas. Si el sitio ya está abierto, pasa a esa. Para tener otra, pedísela: *"abrilo en una pestaña nueva"*. Si en la suya dejaste algo a medio escribir, no la pisa.
+Alfred reutiliza dos pestañas, una para videos y otra para páginas. Si el sitio ya está abierto, pasa a esa. Para tener otra, pedísela: *"abrilo en una pestaña nueva"*. Si en la suya dejaste algo a medio escribir, no la pisa; y si le pedís cerrarla, recargarla o volver atrás, primero te avisa.
 
 ### El volumen de su voz
 
@@ -140,6 +141,7 @@ Parlantes ← Chrome ← VoiceStudio (texto a voz, en tu PC) ← respuesta
 |---|---|
 | `server.py` | Une todo: recibe lo que decís, consulta a Claude y manda la voz |
 | `brain.py` | Mantiene abierta una conversación con `claude -p`, sin herramientas ni acceso a tus archivos |
+| `quick.py` | Las órdenes simples, que no necesitan a Claude |
 | `browser_tools.py` | Busca en internet |
 | `web.py` y `extension/` | Manejan las pestañas y los videos de tu Chrome |
 | `screen.py` | Saca la captura cuando le pedís que mire |
@@ -158,6 +160,8 @@ node tests\test_wake.js
 .venv\Scripts\python.exe tests\test_projects.py
 .venv\Scripts\python.exe tests\test_programs.py
 .venv\Scripts\python.exe tests\test_web.py
+.venv\Scripts\python.exe tests\test_quick.py
+.venv\Scripts\python.exe tests\test_failures.py
 ```
 
 ## Si algo falla
@@ -167,7 +171,7 @@ node tests\test_wake.js
 | Contesta solo por escrito | Que VoiceStudio esté abierto. Al arrancar tarda cerca de un minuto |
 | Dice "no oí mi nombre" | Chrome entendió otra cosa. Repetilo, o destildá "Responder solo si digo Alfred" |
 | No escucha nada | El permiso del micrófono en Chrome y cuál es el micrófono predeterminado de Windows |
-| No se abre | El motivo está en `alfred.log` |
+| No se abre, o dice que algo falló | El motivo está en `alfred.log` |
 | No maneja los videos | Que en la pantalla de Alfred diga *Chrome: Conectado*, y que la extensión esté en el perfil de Chrome que usás |
 | Moviste la carpeta | Borrá `.venv` y volvé a ejecutar `instalar.ps1` |
 

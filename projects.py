@@ -86,7 +86,11 @@ class Projects:
     def list(self) -> dict[str, str]:
         found = {}
         for root in self.roots:
-            for entry in sorted(os.scandir(root), key=lambda e: e.name.lower()):
+            try:
+                entries = sorted(os.scandir(root), key=lambda e: e.name.lower())
+            except OSError:    # por ejemplo, un disco que se desconectó
+                continue
+            for entry in entries:
                 if entry.is_dir() and not entry.name.startswith(".") and not _is_link(entry.path):
                     found.setdefault(entry.name, entry.path)
         return found
@@ -161,7 +165,11 @@ class Projects:
             # realpath: Windows puede dar la ruta corta (SEBASC~1) y Claude la rechaza.
             copy = os.path.join(os.path.realpath(tmp), "proyecto")
             os.makedirs(copy)
-            baseline = {} if create else self._snapshot(source, copy)
+            try:
+                baseline = {} if create else self._snapshot(source, copy)
+            except OSError as e:
+                print(f"[proyecto] {type(e).__name__}: {e}", flush=True)
+                raise ProjectError("No pude leer un archivo de ese proyecto. Quizás lo está usando otro programa.")
             worker = Brain(lambda: WORKER_PROMPT, self.model, timeout=240,
                            tools="Read,Glob,Grep,Edit,Write", cwd=copy)
             try:
