@@ -100,17 +100,40 @@ function send(message) {
 
 // Pasa el audio por un analizador para que el dial se mueva con la voz.
 let audioContext = null;
+let voiceGain = null;
+
+// El volumen de la voz. Se recuerda entre una vez y otra.
+const volume = document.getElementById('volume');
+volume.value = localStorage.getItem('volumen') ?? 50;
+
+// El oído no es parejo: al cuadrado, la mitad de la barra suena como la mitad.
+const loudness = () => (volume.value / 100) ** 2;
+
+function applyVolume() {
+    document.getElementById('volume-value').textContent = `${volume.value}%`;
+    if (voiceGain) voiceGain.gain.value = loudness();
+    if (currentAudio && !currentAudio.followed) currentAudio.volume = loudness();
+}
+
+volume.addEventListener('input', () => {
+    localStorage.setItem('volumen', volume.value);
+    applyVolume();
+});
+applyVolume();
 
 function followVoice(audio) {
     if (!audioContext || audioContext.state !== 'running') return;   // suena igual, sin dibujo
     audioContext.createMediaElementSource(audio).connect(voiceAnalyser);
+    audio.followed = true;   // su volumen lo maneja voiceGain, así el dial se mueve igual
 }
 
 function prepareVoice() {
     audioContext = new AudioContext();
     voiceAnalyser = audioContext.createAnalyser();
     voiceAnalyser.fftSize = 128;
-    voiceAnalyser.connect(audioContext.destination);
+    voiceGain = audioContext.createGain();
+    voiceAnalyser.connect(voiceGain).connect(audioContext.destination);
+    applyVolume();
 }
 
 function finishTurn() {
@@ -155,6 +178,7 @@ function playNext() {
     const audio = new Audio(url);
     currentAudio = audio;
     followVoice(audio);
+    applyVolume();
     const next = () => {
         URL.revokeObjectURL(url);
         if (currentAudio === audio) playNext();   // si lo callaron, no sigue

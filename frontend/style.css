@@ -55,6 +55,10 @@ main { align-self: center; text-align: center; }
 #heard { min-height: 1.5em; color: var(--brass); overflow-wrap: anywhere; max-width: 60ch; margin: 4px auto; }
 #mode { display: inline-flex; align-items: center; gap: 8px; color: var(--muted); cursor: pointer; }
 #mode input { width: 18px; height: 18px; accent-color: var(--cyan); }
+#loudness { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 10px; color: var(--muted); }
+#loudness input { width: 200px; height: 18px; accent-color: var(--cyan); cursor: pointer; }
+#loudness input:focus-visible { outline: 2px solid var(--brass); outline-offset: 4px; }
+#loudness output { min-width: 4ch; text-align: left; color: var(--text); }
 
 /* Derecha: la máquina */
 #machine { display: flex; flex-direction: column; justify-content: center; gap: clamp(14px, 2.6vh, 30px); min-height: 0; overflow-y: auto; scrollbar-width: none; }

@@ -63,6 +63,10 @@ Sin ella Alfred abre páginas, pero no puede poner videos, bajar ni pausar.
 
 En la pantalla de Alfred, **Chrome** tiene que pasar a *Conectado*; puede tardar hasta 30 segundos.
 
+### El volumen de su voz
+
+La barra **Voz de Alfred**, debajo del círculo, cambia solo su voz. Se recuerda para la próxima vez.
+
 ### Apagarlo
 
 Al cerrar la ventana, Alfred se apaga. VoiceStudio queda abierto.
